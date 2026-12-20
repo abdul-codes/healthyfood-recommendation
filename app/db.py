@@ -1,7 +1,7 @@
 from sqlalchemy import Column, String, JSON, DateTime
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
-from datetime import datetime
+from datetime import datetime, timezone
 import os
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./nutrition_cache.db")
@@ -15,7 +15,7 @@ class NutritionCache(Base):
     __tablename__ = "nutrition_cache"
     request_hash = Column(String, primary_key=True, index=True)
     response = Column(JSON)
-    last_updated = Column(DateTime, default=datetime.utcnow)
+    last_updated = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
 # Create async engine and session factory

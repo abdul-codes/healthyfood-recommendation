@@ -21,6 +21,23 @@ from app.schemas import GeminiResponse
 NUTRITION_CACHE_TTL_DAYS = 30
 
 
+def _as_utc(value: datetime) -> datetime:
+    """Treat naive datetimes as UTC (SQLite returns timestamps without tzinfo)."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+def _is_cache_fresh(
+    last_updated: datetime | None, now: datetime | None = None
+) -> bool:
+    """Return True when a cache entry is inside the 30-day TTL."""
+    if last_updated is None:
+        return False
+    current = _as_utc(now) if now is not None else datetime.now(timezone.utc)
+    return _as_utc(last_updated) > current - timedelta(days=NUTRITION_CACHE_TTL_DAYS)
+
+
 def _get_request_hash(request: RecommendationRequest) -> str:
     request_dict = request.model_dump()
     request_string = json.dumps(request_dict, sort_keys=True)
@@ -55,9 +72,7 @@ async def get_recommendations(
             )
             cached = result.scalar_one_or_none()
 
-            if cached and cached.last_updated > datetime.now(timezone.utc) - timedelta(
-                days=NUTRITION_CACHE_TTL_DAYS
-            ):
+            if cached and _is_cache_fresh(cached.last_updated):
                 print(f"Cache HIT for hash: {request_hash}")
                 gemini_data = cast(GeminiResponse, cached.response)
         except Exception as e:

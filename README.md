@@ -76,6 +76,22 @@ Interactive API docs (Swagger UI) are served by FastAPI at `/docs` when the back
 
 **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS + Radix UI
 
+### Caching
+
+Responses are cached in the `nutrition_cache` table keyed by a SHA-256 hash of the request (`search_type`, `value`, `country`) for **30 days**. Cache freshness comparisons normalise SQLite's naive timestamps to UTC so cached entries are actually reused; expired or missing entries call Gemini again and overwrite the cached row. If Gemini fails or returns unusable JSON, the endpoint falls back to an empty recommendation set instead of erroring.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+16 pytest tests run against an isolated temporary SQLite database with the Gemini client mocked — no API key or network calls needed:
+
+- **Services** — request hash stability/uniqueness, JSON-fence cleaning, naive/aware cache freshness, cache miss → Gemini call + persisted row, identical second request served from cache (Gemini called once), fresh naive-timestamp cache hit, expired entry refresh, malformed Gemini output and API failure fallbacks.
+- **API** — root endpoint, empty `value` → 400, missing `value` / invalid `search_type` → 422, successful response shape and request forwarding, service error → 500.
+
 ## For Developers
 
 **GitHub:** https://github.com/abdul-codes/healthyfood-recommendation
