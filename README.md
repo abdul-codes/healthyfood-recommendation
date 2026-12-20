@@ -42,26 +42,40 @@ Visit https://healthyfood-recommendation.vercel.app/ to get started immediately.
 
 ### Run Locally
 
-```bash
-# Backend (Terminal 1)
-cd app && pip install -r ../requirements.txt
-uvicorn main:app --reload
+**Backend** (Terminal 1) — from the repo root:
 
-# Frontend (Terminal 2)
-cd frontend && npm install
+```bash
+pip install -r requirements.txt
+export GEMINI_API_KEY=your_api_key
+uvicorn app.main:app --reload
+```
+
+**Frontend** (Terminal 2):
+
+```bash
+cd frontend
+npm install
 npm run dev
 ```
 
-Visit http://localhost:5173 to use the app locally.
+Open http://localhost:5173 to use the app locally.
+
+### Configuration
+
+| Variable | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` | Required — Google Gemini API key |
+| `VITE_API_URL` | Frontend API base URL (defaults to `http://localhost:8000`) |
+| `DATABASE_URL` | Optional SQLAlchemy async URL (defaults to a local SQLite cache file) |
+
+Interactive API docs (Swagger UI) are served by FastAPI at `/docs` when the backend is running.
 
 ## Tech Stack
 
-**Backend:** FastAPI + SQLAlchemy + SQLite + Google Gemini AI
+**Backend:** FastAPI + SQLAlchemy (async) + SQLite cache + Google Gemini (google-genai)
 
 **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS + Radix UI
 
 ## For Developers
 
 **GitHub:** https://github.com/abdul-codes/healthyfood-recommendation
-
-**API Documentation:** https://healthyfood-recommendation.onrender.com/docs
